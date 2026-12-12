@@ -37,3 +37,6 @@
 [submodule "ha_kiosk_sypialnia"]
 	path = ha_kiosk_sypialnia
 	url = git@github.com:wiacekmarcin/ha_kiosk_sypialnia.git
+[submodule "ekran_na_tablety"]
+	path = ekran_na_tablety
+	url = git@github.com:wiacekmarcin/ekran_na_tablety.git
