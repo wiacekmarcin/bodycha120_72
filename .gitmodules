@@ -39,4 +39,5 @@
 	url = git@github.com:wiacekmarcin/ha_kiosk_sypialnia.git
 [submodule "ekran_na_tablety"]
 	path = ekran_na_tablety
-	url = git@github.com:wiacekmarcin/ekran_na_tablety.git
+	url = git@github.com:wiacekmarcin/bodycha120_72.git
+	branch = ekran_na_tablety
