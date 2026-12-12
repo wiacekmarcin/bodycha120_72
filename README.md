@@ -27,7 +27,7 @@ funkcjami dla tabletów z kioskami w tej samej sieci Wi-Fi, także w hotspocie t
 ## Budowanie
 
 ```
-VERSION_NAME=1.2 VERSION_CODE=3 ./build.sh     # w WSL, wynik: bin/ekran-na-tablety-1.2.apk
+./build.sh     # w WSL, wynik: bin/ekran-na-tablety-<wersja>.apk (wersja na początku build.sh)
 ```
 
 Bez Gradle: aapt2, javac, d8, zipalign i apksigner z Android SDK buildozera, podpis kluczem

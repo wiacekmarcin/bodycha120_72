@@ -4,8 +4,8 @@
 # Wynik: bin/ekran-na-tablety-<wersja>.apk
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
-VERSION_NAME=${VERSION_NAME:-1.0}
-VERSION_CODE=${VERSION_CODE:-1}
+VERSION_NAME=${VERSION_NAME:-1.3}
+VERSION_CODE=${VERSION_CODE:-4}
 SDK=${SDK:-$HOME/.buildozer/android/platform/android-sdk}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 JAR=$SDK/platforms/android-34/android.jar

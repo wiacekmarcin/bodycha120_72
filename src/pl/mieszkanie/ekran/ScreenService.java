@@ -62,10 +62,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Strumień: tablet łączy się z PORT i wysyła "GET /h264 ...". Odpowiedź to "EKRAN264 1\n",
  * potem wiadomości [typ:1 bajt][czas_us:8][długość:4][dane]:
  *   1 - konfiguracja kodera (SPS+PPS) poprzedzona szerokością i wysokością (2 x int),
- *   2 - klatka kluczowa, 3 - zwykła klatka.
+ *   2 - klatka kluczowa, 3 - zwykła klatka,
+ *   4 - znak życia bez danych, gdy od 2 s nie ma nowych klatek (obraz stoi).
  * Nowy tablet dostaje konfigurację i najbliższą klatkę kluczową (koder dostaje prośbę
  * o klatkę kluczową). Tablet, który nie nadąża, gubi klatki do następnej kluczowej.
- * Gdy ekran stoi, koder powtarza ostatnią klatkę (KEY_REPEAT_PREVIOUS_FRAME_AFTER).
+ * Gdy ekran stoi, koder powtarza ostatnią klatkę (KEY_REPEAT_PREVIOUS_FRAME_AFTER) tylko
+ * kilka razy; tablet dołączający w takiej chwili dostaje klatkę z nowo uruchomionego kodera.
  *
  * Rozgłoszenie UDP co sekundę na BEACON_PORT (JSON app/name/port/codec) - tablety
  * w trybie "Odbiór obrazu" znajdują telefon same, także w hotspocie telefonu.
@@ -78,7 +80,7 @@ public class ScreenService extends Service {
     static final String EXTRA_QUALITY = "quality";
     static final int PORT = 8090;
     static final int BEACON_PORT = 47800;
-    static final byte MSG_CONFIG = 1, MSG_KEY = 2, MSG_FRAME = 3;
+    static final byte MSG_CONFIG = 1, MSG_KEY = 2, MSG_FRAME = 3, MSG_ALIVE = 4;
     private static final String TAG = "EkranNaTablety";
     private static final String CHANNEL = "ekran";
     // jakość: najdłuższy bok (px), bitrate (bit/s), klatki na sekundę
@@ -105,6 +107,7 @@ public class ScreenService extends Service {
     private ServerSocket server;
     private DatagramSocket beaconSocket;
     private WifiManager.WifiLock wifiLock;
+    private volatile long lastFrameAt;         // ostatnia klatka z kodera (uptime, ms)
     private volatile byte[] config;            // SPS+PPS bieżącego kodera
     private int quality = 1;
     private boolean landscape;
@@ -381,6 +384,7 @@ public class ScreenService extends Service {
                 }
                 continue;
             }
+            lastFrameAt = SystemClock.uptimeMillis();
             byte[] msg = message(key ? MSG_KEY : MSG_FRAME, info.presentationTimeUs, data);
             for (Client c : CLIENTS) {
                 if (c.waitKey && !key) {
@@ -498,7 +502,14 @@ public class ScreenService extends Service {
                 c.queue.offer(cfg);
             }
             CLIENTS.add(c);
-            requestKeyFrame();
+            if (SystemClock.uptimeMillis() - lastFrameAt > 500) {
+                control.post(() -> {            // obraz stoi - bez nowej klatki nie byłoby kluczowej
+                    stopEncoder();
+                    startEncoder();
+                });
+            } else {
+                requestKeyFrame();
+            }
             Log.i(TAG, "Tablet " + s.getInetAddress().getHostAddress() + " odbiera");
             while (running && !c.closed) {
                 byte[] msg = c.queue.poll(2, java.util.concurrent.TimeUnit.SECONDS);
@@ -507,6 +518,9 @@ public class ScreenService extends Service {
                     if (c.queue.isEmpty()) {
                         out.flush();
                     }
+                } else {
+                    out.write(message(MSG_ALIVE, 0, new byte[0]));
+                    out.flush();
                 }
             }
         } catch (IOException | InterruptedException e) {
